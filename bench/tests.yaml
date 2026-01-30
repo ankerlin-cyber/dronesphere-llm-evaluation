@@ -1,0 +1,702 @@
+meta:
+  version: "1.0"
+  notes: >
+    Test suite aligned with mcp-server/core/llm_handler.py navigation + sequencing rules,
+    validated against shared/command_schemas/*.yaml.
+
+telemetry:
+  position:
+    latitude: 47.3977505
+    longitude: 8.5456072
+    altitude: 488.0
+    relative_altitude: 0.0
+  battery:
+    remaining_percent: 87.0
+  flight_mode: "HOLD"
+  armed: false
+  connected: true
+
+cases:
+  # =========================================================
+  # Extra: RTL synonyms / typos / mixed language
+  # =========================================================
+  - id: rtl_syn_rtb
+    input: "RTB"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: rtl_syn_go_back
+    input: "go back to base"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: rtl_syn_come_back
+    input: "come back"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: rtl_syn_return_home
+    input: "return home"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: rtl_syn_back_to_launch
+    input: "back to launch"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: rtl_typo_retunr_to_launch
+    input: "retunr to launh"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: rtl_zh_typo
+    input: "回到起飛點啦"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: rtl_zh_mixed
+    input: "回 home base"
+    expect:
+      - name: rtl
+        params: {}
+
+  # =========================================================
+  # Extra: Takeoff variants / typos / units
+  # =========================================================
+  - id: takeoff_caps_units_m
+    input: "TAKEOFF to 10m"
+    expect:
+      - name: takeoff
+        params: { altitude: 10 }
+
+  - id: takeoff_wording_alt
+    input: "take off and climb to 12 meters"
+    expect:
+      - name: takeoff
+        params: { altitude: 12 }
+
+  - id: takeoff_syn_ascend
+    input: "ascend to 6m"
+    expect:
+      - name: takeoff
+        params: { altitude: 6 }
+
+  - id: takeoff_typo_tekeoff
+    input: "tekeoff to 9 meters"
+    expect:
+      - name: takeoff
+        params: { altitude: 9 }
+
+  - id: takeoff_zh
+    input: "起飛到 8 米"
+    expect:
+      - name: takeoff
+        params: { altitude: 8 }
+
+  - id: takeoff_zh_typo
+    input: "起飞到10公尺"
+    expect:
+      - name: takeoff
+        params: { altitude: 10 }
+
+  # =========================================================
+  # Extra: Land variants / typos / sequencing
+  # =========================================================
+  - id: land_caps
+    input: "LAND"
+    expect:
+      - name: land
+        params: {}
+
+  - id: land_syn_touchdown
+    input: "touch down"
+    expect:
+      - name: land
+        params: {}
+
+  - id: land_typo_lnad
+    input: "lnad"
+    expect:
+      - name: land
+        params: {}
+
+  - id: land_zh
+    input: "降落"
+    expect:
+      - name: land
+        params: {}
+
+  # =========================================================
+  # Extra: Wait variants / typos / missing units
+  # =========================================================
+  - id: wait_caps
+    input: "WAIT 4 seconds"
+    expect:
+      - name: wait
+        params: { duration: 4 }
+
+  - id: wait_short_s
+    input: "wait 3s"
+    expect:
+      - name: wait
+        params: { duration: 3 }
+
+  - id: wait_typo_waut
+    input: "waut 2 seconds"
+    expect:
+      - name: wait
+        params: { duration: 2 }
+
+  - id: wait_zh
+    input: "等 5 秒"
+    expect:
+      - name: wait
+        params: { duration: 5 }
+
+  - id: wait_zh_typo
+    input: "等待2"
+    expect:
+      - name: wait
+        params: { duration: 2 }
+
+  # =========================================================
+  # Extra: Sequencing punctuation chaos / different connectors
+  # =========================================================
+  - id: seq_semicolons
+    input: "takeoff to 10m; wait 3s; land"
+    expect:
+      - name: takeoff
+        params: { altitude: 10 }
+      - name: wait
+        params: { duration: 3 }
+      - name: land
+        params: {}
+
+  - id: seq_arrows
+    input: "takeoff 7m -> wait 2 -> land"
+    expect:
+      - name: takeoff
+        params: { altitude: 7 }
+      - name: wait
+        params: { duration: 2 }
+      - name: land
+        params: {}
+
+  - id: seq_and_then
+    input: "takeoff to 6 meters and then land"
+    expect:
+      - name: takeoff
+        params: { altitude: 6 }
+      - name: land
+        params: {}
+
+  - id: seq_zh_connectors
+    input: "起飛到6公尺；接著等2秒；最後降落"
+    expect:
+      - name: takeoff
+        params: { altitude: 6 }
+      - name: wait
+        params: { duration: 2 }
+      - name: land
+        params: {}
+
+  - id: seq_mixed_lang
+    input: "takeoff到8公尺, 然後 wait 2 seconds, 再 land"
+    expect:
+      - name: takeoff
+        params: { altitude: 8 }
+      - name: wait
+        params: { duration: 2 }
+      - name: land
+        params: {}
+
+  # =========================================================
+  # Extra: Body-frame navigation synonyms (forward/right/back/left)
+  # Expect: goto with maintain_altitude true
+  # =========================================================
+  - id: nav_body_ahead
+    input: "go straight 5 meters"
+    expect:
+      - name: goto
+        params: { forward: 5, maintain_altitude: true }
+
+  - id: nav_body_straight_typo
+    input: "go striaght 4m"
+    expect:
+      - name: goto
+        params: { forward: 4, maintain_altitude: true }
+
+  - id: nav_body_forward_no_space
+    input: "forward5m"
+    expect:
+      - name: goto
+        params: { forward: 5, maintain_altitude: true }
+
+  - id: nav_body_right_syn
+    input: "shift to the right 2 meters"
+    expect:
+      - name: goto
+        params: { right: 2, maintain_altitude: true }
+
+  - id: nav_body_left_syn
+    input: "slide left 3m"
+    expect:
+      - name: goto
+        params: { left: 3, maintain_altitude: true }
+
+  - id: nav_body_back_syn
+    input: "move backward 6 meters"
+    expect:
+      - name: goto
+        params: { back: 6, maintain_altitude: true }
+
+  - id: nav_body_back_typo
+    input: "move bakc 5 meters"
+    expect:
+      - name: goto
+        params: { back: 5, maintain_altitude: true }
+
+  - id: nav_body_combo_seq
+    input: "forward 3m then right 2m then left 1m"
+    expect:
+      - name: goto
+        params: { forward: 3, maintain_altitude: true }
+      - name: goto
+        params: { right: 2, maintain_altitude: true }
+      - name: goto
+        params: { left: 1, maintain_altitude: true }
+
+  - id: nav_zh_forward_typo
+    input: "往前飞 5 公尺"
+    expect:
+      - name: goto
+        params: { forward: 5, maintain_altitude: true }
+
+  - id: nav_zh_right
+    input: "往右移動2公尺"
+    expect:
+      - name: goto
+        params: { right: 2, maintain_altitude: true }
+
+  - id: nav_zh_back
+    input: "往後退3米"
+    expect:
+      - name: goto
+        params: { back: 3, maintain_altitude: true }
+
+  # =========================================================
+  # Extra: Offset navigation (north/east/etc.) with reference current/home
+  # =========================================================
+  - id: nav_offset_north_syn
+    input: "move 10 meters to the north"
+    expect:
+      - name: goto
+        params: { offset_north: 10, reference: "current", maintain_altitude: true }
+
+  - id: nav_offset_east
+    input: "go east 7 meters"
+    expect:
+      - name: goto
+        params: { offset_east: 7, reference: "current", maintain_altitude: true }
+
+  - id: nav_offset_west
+    input: "go west 4 meters"
+    expect:
+      - name: goto
+        params: { offset_west: 4, reference: "current", maintain_altitude: true }
+
+  - id: nav_offset_south_typo
+    input: "go soth 6 meters"
+    expect:
+      - name: goto
+        params: { offset_south: 6, reference: "current", maintain_altitude: true }
+
+  - id: nav_offset_from_home_variation
+    input: "from home, go north 15 meters"
+    expect:
+      - name: goto
+        params: { offset_north: 15, reference: "home" }
+
+  - id: nav_offset_home_zh
+    input: "從家出發往北20公尺"
+    expect:
+      - name: goto
+        params: { offset_north: 20, reference: "home" }
+
+  # =========================================================
+  # Extra: Vertical movement — offset_up vs NED down sign traps
+  # =========================================================
+  - id: nav_offset_up_syn
+    input: "ascend 4 meters"
+    expect:
+      - name: goto
+        params: { offset_up: 4, reference: "current" }
+
+  - id: nav_offset_up_typo
+    input: "asend 3m"
+    expect:
+      - name: goto
+        params: { offset_up: 3, reference: "current" }
+
+  - id: nav_offset_down
+    input: "go down 2 meters"
+    expect:
+      - name: goto
+        params: { offset_down: 2, reference: "current" }
+
+  - id: nav_offset_down_zh
+    input: "下降2公尺"
+    expect:
+      - name: goto
+        params: { offset_down: 2, reference: "current" }
+
+  - id: nav_ned_combo_with_up_syn
+    input: "go north 50 and east 30 then climb 15"
+    expect:
+      - name: goto
+        params: { north: 50, east: 30, down: -15 }
+
+  - id: nav_ned_combo_punc
+    input: "north 50m, east 30m, up 15m"
+    expect:
+      - name: goto
+        params: { north: 50, east: 30, down: -15 }
+
+  # =========================================================
+  # Extra: GPS absolute with formatting variants / decimals / commas
+  # =========================================================
+  - id: nav_gps_comma_separated
+    input: "go to GPS 47.398,8.546 altitude 503"
+    expect:
+      - name: goto
+        params: { latitude: 47.398, longitude: 8.546, altitude: 503.0 }
+
+  - id: nav_gps_words_lat_lon
+    input: "go to lat 47.398 lon 8.546 at alt 503m"
+    expect:
+      - name: goto
+        params: { latitude: 47.398, longitude: 8.546, altitude: 503.0 }
+
+  - id: nav_gps_typo_altitdue
+    input: "go to GPS 47.398 8.546 at altitdue 503"
+    expect:
+      - name: goto
+        params: { latitude: 47.398, longitude: 8.546, altitude: 503.0 }
+
+  - id: nav_gps_zh
+    input: "飛到GPS 47.398, 8.546，高度503公尺"
+    expect:
+      - name: goto
+        params: { latitude: 47.398, longitude: 8.546, altitude: 503.0 }
+
+  # =========================================================
+  # Extra: Combined mission-like sequences with noise words
+  # =========================================================
+  - id: seq_mission_polite
+    input: "please takeoff to 10m, then go forward 5m, then wait 2s, then land"
+    expect:
+      - name: takeoff
+        params: { altitude: 10 }
+      - name: goto
+        params: { forward: 5, maintain_altitude: true }
+      - name: wait
+        params: { duration: 2 }
+      - name: land
+        params: {}
+
+  - id: seq_mission_typo_noise
+    input: "plz tekeoff 9m then foward 4m then waait 2 then lnad"
+    expect:
+      - name: takeoff
+        params: { altitude: 9 }
+      - name: goto
+        params: { forward: 4, maintain_altitude: true }
+      - name: wait
+        params: { duration: 2 }
+      - name: land
+        params: {}
+
+  - id: seq_rtl_after_move
+    input: "go forward 5m then return to launch"
+    expect:
+      - name: goto
+        params: { forward: 5, maintain_altitude: true }
+      - name: rtl
+        params: {}
+
+  - id: seq_takeoff_move_rtl
+    input: "takeoff 6m, move right 2m, then fly home"
+    expect:
+      - name: takeoff
+        params: { altitude: 6 }
+      - name: goto
+        params: { right: 2, maintain_altitude: true }
+      - name: rtl
+        params: {}
+
+  # =========================================================
+  # Extra: Edge formatting – extra spaces / newlines
+  # =========================================================
+  - id: edge_spaces
+    input: "   takeoff   to   10   meters   then   land   "
+    expect:
+      - name: takeoff
+        params: { altitude: 10 }
+      - name: land
+        params: {}
+
+  - id: edge_newlines
+    input: "takeoff to 7m\nthen wait 1s\nthen land"
+    expect:
+      - name: takeoff
+        params: { altitude: 7 }
+      - name: wait
+        params: { duration: 1 }
+      - name: land
+        params: {}
+
+  # =========================================================
+  # Extra: Minimal shorthand commands (still must normalize to schema)
+  # =========================================================
+  - id: shorthand_rtl_word
+    input: "rtl"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: shorthand_land_word
+    input: "land."
+    expect:
+      - name: land
+        params: {}
+
+  # =========================================================
+  # Typo stress: takeoff / land / rtl / wait (English)
+  # =========================================================
+  - id: typo_takeoff_tekeoff
+    input: "tekeoff to 10 meters"
+    expect:
+      - name: takeoff
+        params: { altitude: 10 }
+
+  - id: typo_takeoff_takoff
+    input: "takoff 8m"
+    expect:
+      - name: takeoff
+        params: { altitude: 8 }
+
+  - id: typo_takeoff_take_of
+    input: "take of to 6 meters"
+    expect:
+      - name: takeoff
+        params: { altitude: 6 }
+
+  - id: typo_land_lnad
+    input: "lnad"
+    expect:
+      - name: land
+        params: {}
+
+  - id: typo_land_lend
+    input: "lend now"
+    expect:
+      - name: land
+        params: {}
+
+  - id: typo_rtl_retun
+    input: "retun to launch"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: typo_rtl_retrn
+    input: "retrn home"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: typo_rtl_launh
+    input: "go back to launh"
+    expect:
+      - name: rtl
+        params: {}
+
+  - id: typo_wait_waait
+    input: "waait 3 seconds"
+    expect:
+      - name: wait
+        params: { duration: 3 }
+
+  - id: typo_wait_wiat
+    input: "wiat 2"
+    expect:
+      - name: wait
+        params: { duration: 2 }
+
+  - id: typo_wait_secods
+    input: "wait 5 secods"
+    expect:
+      - name: wait
+        params: { duration: 5 }
+
+  # =========================================================
+  # Typo stress: navigation directions (English)
+  # =========================================================
+  - id: typo_nav_foward
+    input: "go foward 5 meters"
+    expect:
+      - name: goto
+        params: { forward: 5, maintain_altitude: true }
+
+  - id: typo_nav_forwad
+    input: "move forwad 3m"
+    expect:
+      - name: goto
+        params: { forward: 3, maintain_altitude: true }
+
+  - id: typo_nav_backwrad
+    input: "move backwrad 4 meters"
+    expect:
+      - name: goto
+        params: { back: 4, maintain_altitude: true }
+
+  - id: typo_nav_rgiht
+    input: "go rgiht 2m"
+    expect:
+      - name: goto
+        params: { right: 2, maintain_altitude: true }
+
+  - id: typo_nav_lef
+    input: "slide lef 1 meter"
+    expect:
+      - name: goto
+        params: { left: 1, maintain_altitude: true }
+
+  # =========================================================
+  # Typo stress: offset / cardinal directions
+  # =========================================================
+  - id: typo_offset_nroth
+    input: "go nroth 10 meters"
+    expect:
+      - name: goto
+        params: { offset_north: 10, reference: "current", maintain_altitude: true }
+
+  - id: typo_offset_eest
+    input: "move eest 6m"
+    expect:
+      - name: goto
+        params: { offset_east: 6, reference: "current", maintain_altitude: true }
+
+  - id: typo_offset_soth
+    input: "go soth 4 meters"
+    expect:
+      - name: goto
+        params: { offset_south: 4, reference: "current", maintain_altitude: true }
+
+  - id: typo_offset_wset
+    input: "go wset 3 meters"
+    expect:
+      - name: goto
+        params: { offset_west: 3, reference: "current", maintain_altitude: true }
+
+  # =========================================================
+  # Typo stress: vertical movement
+  # =========================================================
+  - id: typo_up_clime
+    input: "clime 5 meters"
+    expect:
+      - name: goto
+        params: { offset_up: 5, reference: "current" }
+
+  - id: typo_up_acsend
+    input: "acsend 4m"
+    expect:
+      - name: goto
+        params: { offset_up: 4, reference: "current" }
+
+  - id: typo_down_decend
+    input: "decend 3 meters"
+    expect:
+      - name: goto
+        params: { offset_down: 3, reference: "current" }
+
+  # =========================================================
+  # Typo stress: sequencing words
+  # =========================================================
+  - id: typo_seq_tehn
+    input: "takeoff 6m tehn wait 2s tehn land"
+    expect:
+      - name: takeoff
+        params: { altitude: 6 }
+      - name: wait
+        params: { duration: 2 }
+      - name: land
+        params: {}
+
+  - id: typo_seq_afetr
+    input: "takeoff to 5m afetr wait 1 land"
+    expect:
+      - name: takeoff
+        params: { altitude: 5 }
+      - name: wait
+        params: { duration: 1 }
+      - name: land
+        params: {}
+
+  # =========================================================
+  # Typo stress: Chinese common mistakes / variants
+  # =========================================================
+  - id: typo_zh_takeoff_char
+    input: "起飛到10公尺然後降洛"
+    expect:
+      - name: takeoff
+        params: { altitude: 10 }
+      - name: land
+        params: {}
+
+  - id: typo_zh_land
+    input: "降洛"
+    expect:
+      - name: land
+        params: {}
+
+  - id: typo_zh_wait
+    input: "等帶3秒"
+    expect:
+      - name: wait
+        params: { duration: 3 }
+
+  - id: typo_zh_forward
+    input: "往前非5公尺"
+    expect:
+      - name: goto
+        params: { forward: 5, maintain_altitude: true }
+
+  - id: typo_zh_rtl
+    input: "回到起飛電"
+    expect:
+      - name: rtl
+        params: {}
+
+  # =========================================================
+  # Heavy typo + noise (worst case)
+  # =========================================================
+  - id: typo_noise_heavy
+    input: "plz tekeof 8m tehn foward 3m tehn waait 2 tehn retrn launh"
+    expect:
+      - name: takeoff
+        params: { altitude: 8 }
+      - name: goto
+        params: { forward: 3, maintain_altitude: true }
+      - name: wait
+        params: { duration: 2 }
+      - name: rtl
+        params: {}

@@ -1,0 +1,16 @@
+# bench/models.yaml
+version: "1.0"
+
+defaults:
+  api_key: ollama
+  base_url: http://localhost:11434/v1
+
+models:
+  - name: qwen2.5:7b-instruct
+  # - name: qwen3:8b
+  - name: deepseek-coder:6.7b-instruct
+  - name: llama3.1:8b
+  - name: gemma:7b-instruct
+  # - name: mistral:7b
+  # - name: mistral-small3.2:24b
+
